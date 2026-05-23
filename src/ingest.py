@@ -29,10 +29,9 @@ def ingest_pdf():
         )
         for d in splits
     ]
-    print(len(enriched))
     ids = [f"doc-{i}" for i in range(len(enriched))]
     
-    # store.add_documents(documents=enriched, ids=ids)
+    store.add_documents(documents=enriched, ids=ids)
 
 if __name__ == "__main__":
     ingest_pdf()

@@ -29,13 +29,13 @@ PERGUNTA DO USUÁRIO:
 RESPONDA A "PERGUNTA DO USUÁRIO"
 """
 
+store = get_pgvector_store()
+model = get_llm()
+template = PromptTemplate(input_variables=["question", "context"], template=PROMPT_TEMPLATE)
+chain = template | model | StrOutputParser()
+
 def search_prompt(input: dict):
   question = input.get("question")
-  store = get_pgvector_store()
   results = store.similarity_search_with_score(question, k=10)
-
-  template = PromptTemplate(input_variables=["question", "context"], template=PROMPT_TEMPLATE)
-  model = get_llm()
-  chain = template | model | StrOutputParser()
 
   return chain.invoke({"question": question, "context": results})

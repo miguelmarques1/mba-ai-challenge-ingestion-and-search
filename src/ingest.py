@@ -20,7 +20,7 @@ def ingest_pdf():
     ).split_documents(docs)
     
     if not splits:
-        raise SystemExit()
+        raise SystemExit("No content to store in database")
     
     enriched = [
         Document(

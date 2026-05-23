@@ -1,6 +1,8 @@
 from utils import get_pgvector_store, get_llm
-from langchain_core.prompts import PromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnableLambda
+from langchain_core.messages import trim_messages
 
 PROMPT_TEMPLATE = """
 CONTEXTO:
@@ -23,19 +25,39 @@ Resposta: "Não tenho informações necessárias para responder sua pergunta."
 Pergunta: "Você acha isso bom ou ruim?"
 Resposta: "Não tenho informações necessárias para responder sua pergunta."
 
-PERGUNTA DO USUÁRIO:
-{question}
-
 RESPONDA A "PERGUNTA DO USUÁRIO"
 """
 
+prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", PROMPT_TEMPLATE),
+        MessagesPlaceholder("history"),
+        ("human", "{question}"),
+    ]
+)
+
+
+def prepare_input(payload: dict) -> dict:
+    raw_history = payload.get("history", [])
+    trimmed = trim_messages(
+        raw_history,
+        token_counter=len,
+        max_tokens=2,
+        strategy="last",
+        start_on="human",
+        include_system=True,
+        allow_partial=False,
+    )
+    return {"question": payload.get("question"), "history": trimmed, "context": payload.get("context")}
+
+
+store = get_pgvector_store()
+model = get_llm()
+chain = RunnableLambda(prepare_input) | prompt | model | StrOutputParser()
+
+
 def search_prompt(input: dict):
-  question = input.get("question")
-  store = get_pgvector_store()
-  results = store.similarity_search_with_score(question, k=10)
-
-  template = PromptTemplate(input_variables=["question", "context"], template=PROMPT_TEMPLATE)
-  model = get_llm()
-  chain = template | model | StrOutputParser()
-
-  return chain.invoke({"question": question, "context": results})
+    question = input.get("question")
+    history = input.get("history")
+    results = store.similarity_search_with_score(question, k=10)
+    return chain.invoke({"question": question, "context": results, "history": history})

@@ -20,7 +20,7 @@ def ingest_pdf():
     ).split_documents(docs)
     
     if not splits:
-        raise SystemExit()
+        raise SystemExit("Nenhum trecho extraído do PDF. Verifique o arquivo informado.")
     
     enriched = [
         Document(
